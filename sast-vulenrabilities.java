@@ -11,7 +11,20 @@ public class Vulnerable extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String userName = request.getParameter("userName");
         String command = request.getParameter("command");
-        Runtime.getRuntime().exec(command);
+        // Allowlist: the user input only selects one of the fixed, hardcoded commands.
+        // The user-supplied string itself is never passed to the OS.
+        String allowedCommand;
+        if ("date".equals(command)) {
+            allowedCommand = "date";
+        } else if ("uptime".equals(command)) {
+            allowedCommand = "uptime";
+        } else if ("whoami".equals(command)) {
+            allowedCommand = "whoami";
+        } else {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Unsupported command");
+            return;
+        }
+        new ProcessBuilder(allowedCommand).start();
         try {
             Connection connection = DriverManager.getConnection("jdbc:mysql://localhost/app");
             Statement statement = connection.createStatement();
